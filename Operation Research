@@ -1,0 +1,106 @@
+import tkinter as tk
+
+# --- 1. The Math Logic (Functions) ---
+
+def button_click(item):
+    """Takes the number/symbol clicked and adds it to the end of the screen."""
+    display.insert(tk.END, str(item))
+
+def button_clear():
+    """Clears everything off the screen from start (0) to end."""
+    display.delete(0, tk.END)
+
+def button_equal():
+    """Takes whatever math is on the screen and solves it."""
+    try:
+        # Get the math string directly from the screen
+        math_expression = display.get()
+        # Solve it
+        result = str(eval(math_expression))
+        # Clear the old math off the screen
+        display.delete(0, tk.END)
+        # Put the new answer on the screen
+        display.insert(0, result)
+    except Exception:
+        # If there is an error, clear the screen and write "Error"
+        display.delete(0, tk.END)
+        display.insert(0, "Error")
+
+# --- 2. Building the Window ---
+
+root = tk.Tk()
+root.title("My Python Calculator")
+root.geometry("320x420") # Width x Height
+root.configure(bg="#f0f0f0")
+
+
+# --- 3. The Display Screen ---
+
+# Create the Entry widget (added fg and insertbackground)
+display = tk.Entry(root, font=('Helvetica', 24, 'bold'), bg="white", fg="black", insertbackground="black", bd=10, justify="right")
+
+# Place it on the grid
+display.grid(row=0, column=0, columnspan=4, ipadx=8, ipady=20, pady=10)
+
+# --- 4. The Buttons Layout ---
+
+# We create a list of the buttons we want, along with their Row and Column coordinates
+button_layout = [
+    ('7', 1, 0), ('8', 1, 1), ('9', 1, 2), ('/', 1, 3),
+    ('4', 2, 0), ('5', 2, 1), ('6', 2, 2), ('*', 2, 3),
+    ('1', 3, 0), ('2', 3, 1), ('3', 3, 2), ('-', 3, 3),
+    ('C', 4, 0), ('0', 4, 1), ('=', 4, 2), ('+', 4, 3)
+]
+
+# Loop through our layout and create a button for each one
+for (text, row, col) in button_layout:
+    if text == '=':
+        btn = tk.Button(root, text=text, font=('Helvetica', 16, 'bold'), bg="#b9d0ea", command=button_equal)
+    elif text == 'C':
+        btn = tk.Button(root, text=text, font=('Helvetica', 16, 'bold'), bg="#ff9999", command=button_clear)
+    else:
+        # lambda ensures the button only sends its specific text when clicked, not before!
+        btn = tk.Button(root, text=text, font=('Helvetica', 16, 'bold'), command=lambda t=text: button_click(t))
+    
+    # Place the button on the grid
+    btn.grid(row=row, column=col, sticky="nsew", padx=5, pady=5)
+
+
+# Make the grid rows and columns stretch evenly if you resize the window
+for i in range(5):
+    root.grid_rowconfigure(i, weight=1)
+for i in range(4):
+    root.grid_columnconfigure(i, weight=1)
+
+# --- 6. Keyboard Support ---
+
+def handle_keypress(event):
+    """Routes keyboard presses to our existing calculator functions."""
+    # List of keys we want the calculator to accept
+    valid_math_keys = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '+', '-', '*', '/']
+    
+    if event.char in valid_math_keys:
+        button_click(event.char)
+        return "break"  # Stops the Entry box from double-typing the number!
+        
+    elif event.keysym == 'Return' or event.char == '=':
+        button_equal()
+        return "break"
+        
+    elif event.char.lower() == 'c' or event.keysym == 'Escape':
+        button_clear()
+        return "break"
+        
+    elif event.keysym == 'BackSpace':
+        # Grab current text, delete it, and put back everything except the last character
+        current = display.get()
+        display.delete(0, tk.END)
+        display.insert(0, current[:-1])
+        return "break"
+
+# Tell the main window to listen for ANY key press and send it to our function
+root.bind('<Key>', handle_keypress)
+display.bind('<Key>', handle_keypress)  # Also bind to the display to ensure it captures keys when focused
+
+# --- 5. Run the App ---
+root.mainloop()
